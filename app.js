@@ -468,6 +468,40 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Discord Social Pill: copy username to clipboard + toast feedback
+  const discordProfileBtn = document.getElementById('discord-profile-btn');
+  if (discordProfileBtn) {
+    const discordLabel = discordProfileBtn.querySelector('.social-label');
+    let discordResetTimer = null;
+    discordProfileBtn.addEventListener('click', () => {
+      const username = discordProfileBtn.dataset.username || 'thisdarwindc.id';
+      const finishCopy = () => {
+        showToast(`Username Discord disalin: ${username}`);
+        if (discordLabel) {
+          discordLabel.textContent = 'Disalin!';
+          if (discordResetTimer) clearTimeout(discordResetTimer);
+          discordResetTimer = setTimeout(() => {
+            discordLabel.textContent = 'Discord';
+          }, 2000);
+        }
+      };
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(username).then(finishCopy).catch(() => {
+          finishCopy();
+        });
+      } else {
+        const tmp = document.createElement('input');
+        tmp.value = username;
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(tmp);
+        finishCopy();
+      }
+    });
+  }
+
   // ==========================================================================
   // SERENE LIQUID GLASS 4-SECOND LOADING SCREEN (GPU-DECODED 30FPS CANVAS)
   // ==========================================================================
