@@ -469,23 +469,30 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ==========================================================================
-  // SERENE LIQUID GLASS 4-SECOND LOADING SCREEN (DARWIN WALK ANIMATION)
+  // SERENE LIQUID GLASS 4-SECOND LOADING SCREEN (GPU-DECODED 30FPS CANVAS)
   // ==========================================================================
   const loadingScreen = document.getElementById('loading-screen');
   const loadingProgressBar = document.getElementById('loading-progress-bar');
   const loadingPercentText = document.getElementById('loading-percent-text');
   const loadingStatusText = document.getElementById('loading-status-text');
+  const darwinStage = document.getElementById('loading-darwin-stage');
+  const darwinCanvas = document.getElementById('loading-darwin-canvas');
   const cornerContainer = document.querySelector('.corner-darwins-container');
 
   function triggerCornerEntrance() {
     if (cornerContainer && !cornerContainer.classList.contains('corners-active')) {
       cornerContainer.classList.add('corners-active');
     }
+    const deferredAudio = document.getElementById('darwin-spotify-audio');
+    if (deferredAudio && deferredAudio.preload === 'none') {
+      deferredAudio.preload = 'metadata';
+    }
   }
 
   if (loadingScreen) {
-    const startTime = Date.now();
+    const startTime = performance.now();
     const duration = 4000; // 4 seconds timeout requested by user
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const statusStages = [
       { at: 0, text: 'Menghindari Miss Simian...' },
@@ -494,12 +501,140 @@ document.addEventListener('DOMContentLoaded', () => {
       { at: 3600, text: 'Selamat datang di Elmore! ✨' }
     ];
 
-    const loadTimer = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(100, (elapsed / duration) * 100);
+    // 109 unique pose crops [sx, sy, sw, sh, dx, dy] in 408x230 space (frozen holds removed)
+    const DARWIN_FRAMES = [
+      [799,1509,113,78,65,78],[535,1151,135,135,89,21],[1348,1296,128,95,134,11],[106,1509,126,84,140,15],
+      [0,820,163,175,156,21],[626,820,218,170,162,38],[636,1509,161,82,220,126],[1379,1151,160,128,220,80],
+      [1271,997,159,146,221,62],[1432,997,159,146,221,62],[377,1151,156,136,224,72],[1568,1413,156,85,224,123],
+      [672,1151,134,135,236,68],[1005,820,145,166,225,38],[165,820,146,173,235,31],[313,820,147,173,234,31],
+      [1152,820,146,166,241,38],[261,997,138,149,249,55],[486,1509,148,83,251,120],[0,1413,166,94,225,114],
+      [1478,1296,280,95,111,113],[1153,1413,293,86,100,123],[1726,1413,225,85,100,119],[1676,1151,151,125,72,78],
+      [1559,820,123,158,50,45],[401,997,122,149,44,54],[1684,820,127,156,27,48],[1813,820,146,153,14,51],
+      [1300,820,127,159,16,45],[1429,820,128,159,14,45],[0,1296,155,115,0,89],[1829,1151,145,119,0,85],
+      [1493,621,135,182,16,21],[789,417,152,198,15,5],[943,417,163,198,15,5],[1064,997,205,147,17,57],
+      [787,1296,188,96,51,102],[1853,997,128,143,112,55],[234,1509,130,84,127,114],[1424,1509,147,61,112,137],
+      [1760,1296,158,95,105,103],[1541,1151,133,127,140,72],[1593,997,127,144,152,55],[1722,997,129,144,151,55],
+      [0,1151,128,143,151,56],[1244,1151,133,134,147,65],[0,1596,153,45,134,154],[1800,1509,140,55,140,143],
+      [846,820,157,168,191,28],[977,1296,115,96,253,15],[168,1413,115,94,254,11],[285,1413,115,94,255,10],
+      [1448,1413,118,86,258,20],[914,1509,124,78,258,39],[1285,1509,137,65,254,51],[1139,1509,144,71,248,51],
+      [1094,1296,252,96,90,22],[576,1413,116,90,60,16],[0,1509,104,85,39,15],[1040,1509,97,74,42,15],
+      [1034,1413,117,88,9,11],[366,1509,118,84,3,11],[462,820,162,173,5,19],[808,1151,175,135,26,61],
+      [1306,621,185,183,93,19],[402,1413,172,93,146,0],[694,1413,169,90,156,0],[865,1413,167,90,157,0],
+      [527,0,150,204,169,0],[326,1296,225,102,151,106],[553,1296,232,100,145,108],[1573,1509,225,61,150,147],
+      [157,1296,167,115,181,90],[130,1151,122,141,225,62],[254,1151,121,141,226,62],[985,1151,122,135,226,68],
+      [1109,1151,133,135,214,68],[525,997,127,149,219,54],[0,997,129,152,218,51],[131,997,128,152,219,51],
+      [654,997,134,148,213,55],[790,997,135,148,212,55],[927,997,135,148,212,55],[259,211,260,203,145,0],
+      [521,211,259,203,145,0],[782,211,262,203,141,0],[1323,211,263,202,140,0],[1588,211,262,202,141,0],
+      [523,417,264,199,140,0],[262,0,263,208,141,0],[679,0,262,204,146,0],[1108,417,264,198,135,0],
+      [1374,417,275,198,129,0],[1046,211,275,203,128,5],[1651,417,271,198,129,0],[943,0,264,204,135,0],
+      [1209,0,264,204,135,0],[0,417,262,202,139,0],[1475,0,261,204,139,0],[1738,0,264,204,140,0],
+      [0,621,252,197,156,0],[780,621,259,193,140,0],[264,417,257,202,151,0],[254,621,263,197,145,0],
+      [1630,621,259,181,141,0],[0,211,257,204,151,0],[519,621,259,196,145,0],[0,0,260,209,139,0],
+      [1041,621,263,186,145,0]
+    ];
 
-      if (loadingProgressBar) loadingProgressBar.style.width = `${progress}%`;
-      if (loadingPercentText) loadingPercentText.textContent = `${Math.round(progress)}%`;
+    // 120-step 30fps timeline (33.33ms/tick = exact 2 vsyncs at 60Hz, 4.00s total)
+    const DARWIN_TIMELINE = [];
+    for (let i = 0; i <= 74; i++) DARWIN_TIMELINE.push(i);
+    [75, 76, 76, 77, 78, 79, 79, 80, 81, 81, 82, 82].forEach(idx => DARWIN_TIMELINE.push(idx));
+    for (let i = 83; i <= 108; i++) DARWIN_TIMELINE.push(i);
+    [106, 107, 107, 108, 108, 108, 108].forEach(idx => DARWIN_TIMELINE.push(idx));
+
+    const frameStepMs = 1000 / 30; // 33.333ms synced with 60Hz/120Hz displays
+    const canvasCtx = darwinCanvas ? darwinCanvas.getContext('2d', { alpha: true }) : null;
+    let spriteSource = null;
+    let animStartTime = null;
+    let lastDrawnFrame = -1;
+    let loadingFinished = false;
+    let rafId = 0;
+
+    function drawDarwinFrame(frameIdx) {
+      if (!canvasCtx || !spriteSource || frameIdx === lastDrawnFrame) return;
+      lastDrawnFrame = frameIdx;
+      const [sx, sy, sw, sh, dx, dy] = DARWIN_FRAMES[frameIdx];
+      canvasCtx.clearRect(0, 0, 408, 230);
+
+      // Dynamic lightweight ground shadow based on Darwin's altitude above ground
+      const bottomY = dy + sh;
+      const heightRatio = Math.max(0.25, Math.min(1, bottomY / 212));
+      const shadowRx = Math.max(18, Math.min(70, sw * 0.36 * heightRatio));
+      const shadowAlpha = 0.06 + 0.12 * heightRatio;
+      canvasCtx.fillStyle = `rgba(12, 74, 110, ${shadowAlpha.toFixed(3)})`;
+      canvasCtx.beginPath();
+      canvasCtx.ellipse(dx + sw * 0.5, 212, shadowRx, 5.5, 0, 0, Math.PI * 2);
+      canvasCtx.fill();
+
+      canvasCtx.drawImage(spriteSource, sx, sy, sw, sh, dx, dy, sw, sh);
+    }
+
+    function activateFallback() {
+      if (darwinCanvas) darwinCanvas.style.display = 'none';
+      if (darwinStage && !darwinStage.querySelector('.loading-darwin-picture')) {
+        const pic = document.createElement('picture');
+        pic.className = 'loading-darwin-picture';
+        const src = document.createElement('source');
+        src.srcset = 'assets/darwin-walk-origins.webp';
+        src.type = 'image/webp';
+        const img = document.createElement('img');
+        img.src = 'assets/darwin-walk-origins.gif';
+        img.alt = 'Darwin Watterson berjalan ceria';
+        img.className = 'loading-darwin-anim';
+        img.width = 480;
+        img.height = 270;
+        pic.appendChild(src);
+        pic.appendChild(img);
+        darwinStage.appendChild(pic);
+      }
+    }
+
+    if (darwinCanvas && canvasCtx) {
+      const sheetImg = new Image();
+      sheetImg.decoding = 'async';
+      sheetImg.src = 'assets/darwin-walk-sheet-hq.webp';
+
+      const onDecoded = () => {
+        if (typeof createImageBitmap === 'function') {
+          createImageBitmap(sheetImg).then(bmp => {
+            spriteSource = bmp;
+            animStartTime = performance.now();
+            drawDarwinFrame(reducedMotion ? 76 : DARWIN_TIMELINE[0]);
+            darwinCanvas.classList.add('is-ready');
+          }).catch(() => {
+            spriteSource = sheetImg;
+            animStartTime = performance.now();
+            drawDarwinFrame(reducedMotion ? 76 : DARWIN_TIMELINE[0]);
+            darwinCanvas.classList.add('is-ready');
+          });
+        } else {
+          spriteSource = sheetImg;
+          animStartTime = performance.now();
+          drawDarwinFrame(reducedMotion ? 76 : DARWIN_TIMELINE[0]);
+          darwinCanvas.classList.add('is-ready');
+        }
+      };
+
+      sheetImg.onload = () => {
+        if (typeof sheetImg.decode === 'function') {
+          sheetImg.decode().then(onDecoded).catch(onDecoded);
+        } else {
+          onDecoded();
+        }
+      };
+      sheetImg.onerror = activateFallback;
+    } else {
+      activateFallback();
+    }
+
+    function tickLoading(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+
+      if (loadingProgressBar) {
+        loadingProgressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+      if (loadingPercentText) {
+        loadingPercentText.textContent = `${Math.round(progress * 100)}%`;
+      }
 
       for (let i = statusStages.length - 1; i >= 0; i--) {
         if (elapsed >= statusStages[i].at) {
@@ -510,18 +645,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      if (elapsed >= duration) {
-        clearInterval(loadTimer);
+      if (spriteSource && !reducedMotion && animStartTime !== null) {
+        const animElapsed = Math.max(0, now - animStartTime);
+        const step = Math.floor(animElapsed / frameStepMs) % DARWIN_TIMELINE.length;
+        drawDarwinFrame(DARWIN_TIMELINE[step]);
+      }
+
+      if (elapsed >= duration && !loadingFinished) {
+        loadingFinished = true;
         setTimeout(() => {
           loadingScreen.classList.add('is-loaded');
           // Trigger corner Darwins slide-in right as loading screen dissolves
           setTimeout(triggerCornerEntrance, 200);
           setTimeout(() => {
+            if (rafId) cancelAnimationFrame(rafId);
             loadingScreen.style.display = 'none';
+            if (spriteSource && typeof spriteSource.close === 'function') {
+              spriteSource.close();
+              spriteSource = null;
+            }
           }, 850);
         }, 100);
       }
-    }, 30);
+
+      if (loadingScreen.style.display !== 'none') {
+        rafId = requestAnimationFrame(tickLoading);
+      }
+    }
+
+    rafId = requestAnimationFrame(tickLoading);
   } else {
     // Fallback if loading screen element is omitted
     setTimeout(triggerCornerEntrance, 250);

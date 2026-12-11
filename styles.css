@@ -489,7 +489,8 @@ body {
   background-size: cover;
   background-position: center center;
   filter: blur(14px) saturate(140%);
-  transform: scale(1.08);
+  transform: translate3d(0, 0, 0) scale(1.08);
+  will-change: transform;
   z-index: 0;
 }
 
@@ -530,15 +531,37 @@ body {
 .loading-darwin-stage {
   width: 100%;
   max-width: 320px;
+  min-height: 180px;
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+.loading-darwin-canvas {
+  width: 100%;
+  height: auto;
+  max-width: 320px;
+  max-height: 210px;
+  aspect-ratio: 408 / 230;
+  display: block;
+  opacity: 0;
+  transform: translateZ(0);
+  will-change: opacity;
+  transition: opacity 0.18s ease-out;
+}
+
+.loading-darwin-canvas.is-ready {
+  opacity: 1;
 }
 
 .loading-darwin-picture {
   width: 100%;
   display: flex;
   justify-content: center;
+}
+
+.loading-darwin-picture[hidden] {
+  display: none;
 }
 
 .loading-darwin-anim {
@@ -599,11 +622,13 @@ body {
 
 .loading-progress-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #38BDF8 0%, #34D399 50%, #10B981 100%);
   box-shadow: 0 0 14px rgba(52, 211, 153, 0.6);
-  transition: width 0.05s linear;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
 }
 
 /* ==========================================================================

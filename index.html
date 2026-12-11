@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=warning-top-v19">
+  <link rel="preload" as="image" href="assets/darwin-walk-sheet-hq.webp" type="image/webp" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css?v=smooth-loading-v20">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%2338BDF8' stroke='%23FFFFFF' stroke-width='4'/><circle cx='38' cy='42' r='8' fill='%23FFFFFF'/><circle cx='62' cy='42' r='8' fill='%23FFFFFF'/><circle cx='40' cy='42' r='4' fill='%230F2942'/><circle cx='60' cy='42' r='4' fill='%230F2942'/><ellipse cx='50' cy='54' rx='6' ry='4' fill='%2334D399'/><path d='M 38 66 Q 50 78 62 66' stroke='%230F2942' stroke-width='4' fill='none' stroke-linecap='round'/></svg>">
   <style>
     /* Critical Corner Positioning: Frameless Large Characters with Noticeable Spring Slide-In */
@@ -118,12 +119,15 @@
   <div id="loading-screen" class="liquid-loading-screen" role="status" aria-live="polite" aria-label="Memuat website bio link si Darwin">
     <div class="loading-bg-scrim" aria-hidden="true"></div>
     <div class="loading-kosongan-wrap">
-      <!-- Walking Darwin Animation (Transparent Origins Walk) -->
-      <div class="loading-darwin-stage" aria-label="Animasi Darwin Watterson berjalan">
-        <picture class="loading-darwin-picture">
-          <source srcset="assets/darwin-walk-origins.webp" type="image/webp">
-          <img src="assets/darwin-walk-origins.gif" alt="Darwin Watterson berjalan ceria" class="loading-darwin-anim" width="480" height="270">
-        </picture>
+      <!-- Walking Darwin Animation (GPU-Predecoded 30fps Sprite Canvas) -->
+      <div class="loading-darwin-stage" id="loading-darwin-stage" aria-label="Animasi Darwin Watterson berjalan">
+        <canvas id="loading-darwin-canvas" class="loading-darwin-canvas" width="408" height="230" role="img" aria-label="Darwin Watterson berjalan ceria"></canvas>
+        <noscript>
+          <picture class="loading-darwin-picture">
+            <source srcset="assets/darwin-walk-origins.webp" type="image/webp">
+            <img src="assets/darwin-walk-origins.gif" alt="Darwin Watterson berjalan ceria" class="loading-darwin-anim" width="480" height="270">
+          </picture>
+        </noscript>
       </div>
 
       <!-- Animated Loading Text -->
@@ -340,7 +344,7 @@
         </div>
 
         <!-- Native Audio Element (Official Full Track) -->
-        <audio id="darwin-spotify-audio" preload="metadata">
+        <audio id="darwin-spotify-audio" preload="none">
           <source src="assets/china-timur-full.mp3" type="audio/mpeg">
         </audio>
       </div>
@@ -657,6 +661,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=warning-top-v19"></script>
+  <script src="app.js?v=smooth-loading-v20"></script>
 </body>
 </html>
